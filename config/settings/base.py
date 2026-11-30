@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Third-party libraries
     "rest_framework",
+        "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     # Our own apps
     "apps.users",
@@ -140,8 +141,11 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
 
 # ---------------------------------------------------------------- CORS
 # Which frontend addresses may call this API. Set CORS_ALLOWED_ORIGINS in .env.
