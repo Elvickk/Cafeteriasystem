@@ -57,3 +57,25 @@ def daraja_config():
         callback_secret=_env("DARAJA_CALLBACK_SECRET"),
         transaction_type=_env("DARAJA_TRANSACTION_TYPE", "CustomerPayBillOnline"),
     )
+
+
+@dataclass(frozen=True)
+class PaystackConfig:
+    secret_key: str
+    currency: str
+    return_url: str
+
+    base_url = "https://api.paystack.co"  # the same address for test and live; the key decides which
+
+    @property
+    def is_complete(self):
+        """True only when a real-looking secret key is present (sk_test_... or sk_live_...)."""
+        return self.secret_key.startswith("sk_") and len(self.secret_key) >= 20
+
+
+def paystack_config():
+    return PaystackConfig(
+        secret_key=_env("PAYSTACK_SECRET_KEY"),
+        currency=_env("PAYSTACK_CURRENCY", "KES").upper(),
+        return_url=_env("PAYSTACK_RETURN_URL"),
+    )

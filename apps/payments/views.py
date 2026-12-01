@@ -1,3 +1,4 @@
+import json
 import logging
 import secrets
 
@@ -15,6 +16,7 @@ from apps.users.permissions import IsStudent
 
 from . import conf
 from .facade import PaymentFacade
+from .gateways.card import signature_is_valid
 from .models import Payment, PaymentMethod, PaymentStatus
 from .serializers import PaymentRequestSerializer, PaymentSerializer
 
@@ -105,3 +107,53 @@ class MpesaCallbackView(APIView):
         except Exception:  # noqa: BLE001 - always acknowledge; the status check recovers a missed payment
             logger.exception("M-Pesa callback could not be processed")
         return Response({"ResultCode": 0, "ResultDesc": "Accepted"})
+
+
+class PaymentVerifyView(APIView):
+    """
+    POST /api/payments/<id>/verify/  Ask the provider about this payment right now.
+
+    The frontend calls it when the student comes back from the card page, so the order turns
+    Paid straight away even if the webhook is slow. Safe to call repeatedly.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        payment = get_object_or_404(visible_payments(request.user), pk=pk)
+        payment = get_facade().check_status(payment)
+        return Response(PaymentSerializer(payment, context={"request": request}).data)
+
+
+class CardWebhookView(APIView):
+    """
+    POST /api/payments/card/webhook/  Paystack tells us a card payment succeeded.
+
+    Paystack signs every webhook, so a missing or wrong signature gets 401 and nothing happens.
+    Even a correctly signed message is not trusted for the outcome: we only read the reference from
+    it, then ask Paystack directly (verify) and apply that answer.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        raw = request.body  # must be read before request.data
+        if not signature_is_valid(raw, request.headers.get("x-paystack-signature", "")):
+            return Response(status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            event = json.loads(raw)
+            reference = event["data"]["reference"] if event.get("event") == "charge.success" else None
+        except (ValueError, KeyError, TypeError, AttributeError):
+            reference = None
+        if reference:
+            payment = Payment.objects.filter(method=PaymentMethod.CARD, checkout_request_id=str(reference)).first()
+            if payment is None:
+                logger.warning("Card webhook for an unknown reference: %s", reference)
+            else:
+                try:
+                    outcome = get_facade().check_status(payment)
+                    logger.info("Card webhook handled: payment %s is now %s", payment.pk, outcome.status)
+                except Exception:  # noqa: BLE001 - always acknowledge; the expiry job re-checks it
+                    logger.exception("Card webhook could not be processed")
+        return Response({"received": True})

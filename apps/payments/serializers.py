@@ -11,6 +11,10 @@ FRIENDLY = {
     PaymentStatus.CANCELLED: "The payment request was cancelled. You can try again.",
     PaymentStatus.TIMEOUT: "We did not get a response from M-Pesa. You can try again.",
 }
+FRIENDLY_CARD = {
+    PaymentStatus.PENDING: "Finish paying on the secure card page.",
+    PaymentStatus.TIMEOUT: "We did not get a response from the card payment. You can try again.",
+}
 REFUND_MESSAGE = "We received your payment but could not use it for this order. The cafeteria will refund you."
 REVIEW_MESSAGE = "We received a payment that did not match the order total. Please contact the cafeteria."
 
@@ -26,12 +30,13 @@ class PaymentSerializer(serializers.ModelSerializer):
     order_reference = serializers.CharField(source="order.reference", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     message = serializers.SerializerMethodField()
+    checkout_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Payment
         fields = [
             "id", "order", "order_reference", "method", "amount", "status", "status_label", "message",
-            "phone_number", "provider_receipt", "created_at", "completed_at",
+            "phone_number", "checkout_url", "provider_receipt", "created_at", "completed_at",
         ]
         read_only_fields = fields
 
@@ -40,7 +45,17 @@ class PaymentSerializer(serializers.ModelSerializer):
             return REFUND_MESSAGE
         if obj.failure_reason.startswith("REVIEW NEEDED"):
             return REVIEW_MESSAGE
+        if obj.method == PaymentMethod.CARD and obj.status in FRIENDLY_CARD:
+            return FRIENDLY_CARD[obj.status]
         return FRIENDLY.get(obj.status, "")
+
+    def get_checkout_url(self, obj):
+        """For a card payment still in progress: the Paystack page where the student enters their card."""
+        if obj.method != PaymentMethod.CARD or obj.status != PaymentStatus.PENDING:
+            return None
+        entry = obj.transactions.filter(event_type="REQUEST").first()
+        response = (entry.raw_payload or {}).get("response", {}) if entry else {}
+        return response.get("authorization_url") or None
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

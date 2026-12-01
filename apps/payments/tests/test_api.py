@@ -96,11 +96,12 @@ class StartingPaymentsTests(PaymentApiTestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(Payment.objects.count(), 0)
 
-    def test_card_is_honestly_unavailable(self):
+    def test_card_that_is_not_set_up_reports_service_unavailable(self):
         self.client.force_authenticate(user=self.s1)
-        with self.using_fake():
+        with self.using_fake(), mock.patch.dict(os.environ, {"PAYSTACK_SECRET_KEY": ""}):
             response = self.client.post(pay_url(self.order), {"method": "CARD"}, format="json")
         self.assertEqual(response.status_code, 503)
+        self.assertEqual(Payment.objects.count(), 0)
 
     def test_a_second_payment_while_one_is_pending_is_a_conflict(self):
         self.client.force_authenticate(user=self.s1)

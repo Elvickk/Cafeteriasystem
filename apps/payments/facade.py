@@ -176,15 +176,17 @@ class PaymentFacade:
         """
         now = now or timezone.now()
         query_cutoff = now - timedelta(seconds=QUERY_AFTER_SECONDS)
-        give_up_cutoff = now - timedelta(seconds=GIVE_UP_AFTER_SECONDS)
         stale = list(
             Payment.objects.filter(status=PaymentStatus.PENDING, created_at__lt=query_cutoff)
-            .values_list("pk", "created_at")
+            .values_list("pk", "created_at", "method")
         )
         timed_out = 0
-        for pk, created_at in stale:
+        for pk, created_at, method in stale:
             payment = self.check_status(Payment.objects.get(pk=pk))
-            if payment.status == PaymentStatus.PENDING and created_at < give_up_cutoff:
+            # A card payment may take longer than a phone prompt, so each gateway can set its own limit.
+            gateway = self._gateways.get(method)
+            wait = getattr(gateway, "give_up_seconds", GIVE_UP_AFTER_SECONDS)
+            if payment.status == PaymentStatus.PENDING and created_at < now - timedelta(seconds=wait):
                 timed_out += self._time_out(pk)
         return {"checked": len(stale), "timed_out": timed_out}
 
@@ -271,7 +273,7 @@ class PaymentFacade:
             payment.failure_reason = ""
             payment.completed_at = now
             payment.save()
-            mark_as_paid(order.pk, note=f"M-Pesa receipt {receipt}" if receipt else "Payment confirmed")
+            mark_as_paid(order.pk, note=f"{payment.get_method_display()} receipt {receipt}" if receipt else "Payment confirmed")
             return log(TransactionOutcome.APPLIED)
 
         if order.status == OrderStatus.CANCELLED and not Payment.objects.filter(confirmed_order=order).exists():
