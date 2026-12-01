@@ -14,6 +14,8 @@ from apps.menu.models import Meal, MealAvailability
 from apps.payments.models import PaymentStatus
 from apps.users.models import Role
 
+from core.db_retry import retry_on_deadlock
+
 from .exceptions import InvalidTransition, OrderError, OutOfStock
 from .models import Order, OrderItem, OrderStatus, OrderStatusHistory
 
@@ -24,6 +26,7 @@ MAX_QUANTITY_PER_ITEM = 10
 PAYMENT_WINDOW_MINUTES = 15
 
 
+@retry_on_deadlock()
 def place_order(student, items, for_date=None, note=""):
     """
     Create an order and reserve its stock, all or nothing.
@@ -147,6 +150,7 @@ def _check_actor_may_move(order, new_status, actor):
     raise PermissionDenied()
 
 
+@retry_on_deadlock()
 def change_status(order_id, new_status, actor, note=""):
     """A person (student, staff or manager) changes an order's status."""
     with transaction.atomic():
@@ -161,6 +165,7 @@ def change_status(order_id, new_status, actor, note=""):
     return order
 
 
+@retry_on_deadlock()
 def mark_as_paid(order_id, note="Payment confirmed"):
     """
     Called by the payment system (never by an API caller) once a payment is confirmed.

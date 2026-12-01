@@ -1,0 +1,7 @@
+Run these once, in the project folder, to take the helper zip files out of git:
+
+  git rm --cached phase7.zip phase8-9.zip phase10.zip
+  Add-Content .gitignore "`n*.zip"
+  git add .gitignore
+  git commit -m "Stop tracking helper zip files"
+  Remove-Item phase7.zip, phase8-9.zip, phase10.zip, phase11.zip, fix-driver.zip -ErrorAction SilentlyContinue

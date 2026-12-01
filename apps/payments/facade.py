@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from apps.orders.models import Order, OrderStatus
 from apps.orders.services import mark_as_paid
+from core.db_retry import retry_on_deadlock
 
 from .exceptions import (
     GatewayError,
@@ -190,6 +191,7 @@ class PaymentFacade:
                 timed_out += self._time_out(pk)
         return {"checked": len(stale), "timed_out": timed_out}
 
+    @retry_on_deadlock()
     def _time_out(self, payment_id):
         with transaction.atomic():
             payment = Payment.objects.select_for_update().get(pk=payment_id)
@@ -209,6 +211,7 @@ class PaymentFacade:
             return 1
 
     # ------------------------------------------------------------------ applying a provider's answer
+    @retry_on_deadlock()
     def _apply_result(self, payment_id, result, event_type):
         """
         Apply a ProviderResult to a payment. Locks the order first, then the payment, always in that

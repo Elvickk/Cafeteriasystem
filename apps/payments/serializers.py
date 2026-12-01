@@ -53,7 +53,8 @@ class PaymentSerializer(serializers.ModelSerializer):
         """For a card payment still in progress: the Paystack page where the student enters their card."""
         if obj.method != PaymentMethod.CARD or obj.status != PaymentStatus.PENDING:
             return None
-        entry = obj.transactions.filter(event_type="REQUEST").first()
+        # .all() uses the transactions the view already loaded in one query (no query per payment).
+        entry = next((t for t in obj.transactions.all() if t.event_type == "REQUEST"), None)
         response = (entry.raw_payload or {}).get("response", {}) if entry else {}
         return response.get("authorization_url") or None
 

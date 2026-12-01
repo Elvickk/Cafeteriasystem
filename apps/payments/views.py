@@ -14,6 +14,8 @@ from apps.orders.models import Order
 from apps.users.models import Role
 from apps.users.permissions import IsStudent
 
+from core import ratelimit
+
 from . import conf
 from .facade import PaymentFacade
 from .gateways.card import signature_is_valid
@@ -21,6 +23,9 @@ from .models import Payment, PaymentMethod, PaymentStatus
 from .serializers import PaymentRequestSerializer, PaymentSerializer
 
 logger = logging.getLogger(__name__)
+
+PAY_STARTS_PER_WINDOW = 10  # payment starts per student
+PAY_WINDOW_SECONDS = 600  # ...in 10 minutes. Stops anyone using us to spam phones with M-Pesa prompts.
 
 
 def get_facade():
@@ -30,7 +35,7 @@ def get_facade():
 
 def visible_payments(user):
     """Students see their own payments. Managers see all. Staff see none (they work from orders)."""
-    payments = Payment.objects.select_related("order")
+    payments = Payment.objects.select_related("order").prefetch_related("transactions")
     if user.role == Role.STUDENT:
         return payments.filter(order__student=user)
     if user.role == Role.MANAGER:
@@ -44,6 +49,10 @@ class PayForOrderView(APIView):
     permission_classes = [IsStudent]
 
     def post(self, request, pk):
+        ratelimit.enforce(
+            f"pay-user:{request.user.pk}", PAY_STARTS_PER_WINDOW, PAY_WINDOW_SECONDS,
+            "Too many payment attempts.",
+        )
         # Only the student's own orders exist as far as this view is concerned.
         order = get_object_or_404(Order.objects.filter(student=request.user), pk=pk)
         serializer = PaymentRequestSerializer(data=request.data)
