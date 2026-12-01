@@ -1,0 +1,69 @@
+classDiagram
+    direction LR
+
+    class PaymentFacade {
+        +initiate_payment(order, method, details) Payment
+        +handle_callback(method, payload) outcome
+        +check_status(payment) Payment
+        +expire_pending(now) summary
+    }
+
+    class BasePaymentGateway {
+        <<abstract>>
+        +method
+        +is_configured() bool
+        +validate_details(order, details) dict
+        +initiate(payment, details) InitiationResult
+        +parse_callback(payload) ProviderResult
+        +query_status(payment) ProviderResult
+    }
+
+    class MpesaService {
+        +method = MPESA
+        -get_token()
+        -post(path, body)
+    }
+
+    class CardPaymentService {
+        +method = CARD
+        +is_configured() false until Phase 10
+    }
+
+    class Payment {
+        order
+        method
+        amount
+        status
+        checkout_request_id unique
+        provider_receipt unique
+        confirmed_order one to one
+    }
+
+    class PaymentTransaction {
+        <<append only log>>
+        event_type
+        result_code
+        raw_payload
+        outcome
+    }
+
+    class OrderServices {
+        +mark_as_paid(order_id)
+        +change_status(...)
+    }
+
+    class DarajaAPI {
+        <<Safaricom>>
+        OAuth token
+        STK Push
+        STK Push Query
+    }
+
+    PaymentFacade o-- BasePaymentGateway : chooses by method
+    BasePaymentGateway <|-- MpesaService
+    BasePaymentGateway <|-- CardPaymentService
+    PaymentFacade ..> Payment : creates and updates
+    PaymentFacade ..> PaymentTransaction : logs every request and callback
+    PaymentFacade ..> OrderServices : mark_as_paid after confirmed money
+    MpesaService ..> DarajaAPI : HTTPS
+    Payment "1" --> "many" PaymentTransaction

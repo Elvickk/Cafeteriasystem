@@ -10,6 +10,8 @@ urlpatterns = [
     path("api/health/", health, name="health"),
     path("api/auth/", include("apps.users.urls")),
     path("api/", include("apps.menu.urls")),
+    path("api/", include("apps.orders.urls")),
+    path("api/", include("apps.payments.urls")),
 ]
 
 # In development only, Django serves uploaded meal images itself.

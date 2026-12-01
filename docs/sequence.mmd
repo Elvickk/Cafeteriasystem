@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    participant S as Student (browser)
+    participant API as Django API
+    participant F as PaymentFacade
+    participant M as MpesaService
+    participant D as Safaricom Daraja
+    participant DB as MySQL
+
+    S->>API: POST /api/orders/id/pay/ (method, phone)
+    API->>F: initiate_payment(order, MPESA, phone)
+    F->>DB: lock order, check it is unpaid, create PENDING payment (amount from order)
+    F->>M: initiate(payment)
+    M->>D: STK Push request
+    D-->>M: CheckoutRequestID
+    M-->>F: accepted
+    F->>DB: save CheckoutRequestID, log REQUEST
+    API-->>S: 202 PENDING (check your phone)
+    D->>S: PIN prompt on the phone
+    S->>D: enters PIN
+    D->>API: POST callback (secret in URL)
+    API->>F: handle_callback(payload)
+    F->>DB: lock order and payment, check amount and receipt
+    F->>DB: payment SUCCESS, order PAID, log CALLBACK
+    loop every 3 seconds
+        S->>API: GET /api/orders/id/
+        API-->>S: status PLACED, then PAID
+    end
