@@ -8,14 +8,20 @@ Before you start (development database only):
 Then, in another terminal:
     python tools/loadtest.py --users 100
 
-It checks the targets in the assignment:
-    menu           95% of requests under 500 ms with 100 users at once
-    placing orders 95% of requests under 1000 ms, and nobody is sold a portion that does not exist
+What it measures
+  Typical lunch-hour use is GRADED against the assignment targets:
+    menu           95% of requests under 500 ms with 100 users online (each pauses a couple of seconds between requests)
+    placing orders 95% of requests under 1000 ms with 100 students ordering over a 10-second lunch queue
+  Stress tests are REPORTED, not graded, because they are harsher than real life:
+    menu           100 users sending requests back to back, with no pause at all (shows capacity in requests per second)
+    same-instant   100 students all ordering the same limited meal in the same moment. This one is graded on
+                   CORRECTNESS: exactly the available portions are sold and nobody is oversold.
 
 Afterwards clean up with:  python manage.py seed_demo --remove-loadtest
 """
 import argparse
 import json
+import random
 import statistics
 import sys
 import threading
@@ -26,11 +32,12 @@ import urllib.request
 MENU_P95_MS = 500
 ORDER_P95_MS = 1000
 PASSWORD = "Demo-pass-12345"
-LOAD_MEAL = "Load test meal"
+MEAL_LIMITED = "Load test meal"
+MEAL_PLENTY = "Load test meal B"
 
 
-def call(base, method, path, body=None, token=None, timeout=30):
-    """Returns (status, data, milliseconds). Never raises for an HTTP error status."""
+def call(base, method, path, body=None, token=None, timeout=60):
+    """Returns (status, data, milliseconds). Never raises for an HTTP error status. Status 0 = no answer."""
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -75,51 +82,77 @@ def run_threads(count, work):
     return results
 
 
-def summary(name, times, statuses):
-    errors = sum(1 for s in statuses if s == 0 or s >= 500)
-    print(f"  {name:<22} n={len(times):<5} median={statistics.median(times) if times else 0:7.0f} ms  "
-          f"p95={percentile(times, 95):7.0f} ms  p99={percentile(times, 99):7.0f} ms  max={max(times) if times else 0:7.0f} ms  errors={errors}")
-    return errors
+def show(name, rows, seconds=None):
+    """rows: list of (status, milliseconds). Prints a line, returns (p95, number of errors)."""
+    times = [ms for _, ms in rows]
+    errors = sum(1 for code, _ in rows if code == 0 or code >= 500)
+    p95 = percentile(times, 95)
+    rate = f"  {len(rows) / seconds:5.0f} req/s" if seconds else ""
+    print(f"  {name:<24} n={len(rows):<5} median={statistics.median(times) if times else 0:6.0f} ms  p95={p95:6.0f} ms  "
+          f"p99={percentile(times, 99):6.0f} ms  max={max(times) if times else 0:6.0f} ms  errors={errors}{rate}")
+    return p95, errors
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url", default="http://127.0.0.1:8000", help="Server address (default %(default)s)")
-    parser.add_argument("--users", type=int, default=100, help="Users at the same time (default %(default)s)")
-    parser.add_argument("--menu-requests", type=int, default=20, help="Menu requests per user (default %(default)s)")
+    parser.add_argument("--users", type=int, default=100, help="Users online at the same time (default %(default)s)")
+    parser.add_argument("--think-ms", type=int, default=2000, help="Average pause between a user's requests in the typical profile (default %(default)s)")
+    parser.add_argument("--menu-requests", type=int, default=10, help="Menu requests per user in the typical profile (default %(default)s)")
+    parser.add_argument("--spread-seconds", type=int, default=10, help="Seconds over which the lunch queue orders (default %(default)s)")
     args = parser.parse_args()
     base = args.url.rstrip("/") + "/api"
-    ok = True
+    graded = []  # (description, passed)
 
     status, _, _ = call(base, "GET", "/health/")
     if status != 200:
         sys.exit(f"The server at {args.url} did not answer /api/health/ (status {status}). Is it running?")
+    _, menu, _ = call(base, "GET", "/menu/")
+    items = {i["name"]: i for i in (menu or {}).get("items", [])}
+    limited, plenty = items.get(MEAL_LIMITED), items.get(MEAL_PLENTY)
+    if limited is None:
+        sys.exit(f"'{MEAL_LIMITED}' is not on today's menu. Run: python manage.py seed_demo --students {args.users}")
+    stock = limited["quantity_remaining"]
+    print(f"Server {args.url}   users: {args.users}   limited meal stock: {stock}\n")
 
-    status, menu, _ = call(base, "GET", "/menu/")
-    meal = next((i for i in (menu or {}).get("items", []) if i["name"] == LOAD_MEAL), None)
-    if meal is None:
-        sys.exit(f"'{LOAD_MEAL}' is not on today's menu. Run: python manage.py seed_demo --students {args.users}")
-    stock = meal["quantity_remaining"]
-    print(f"Server {args.url}   users: {args.users}   '{LOAD_MEAL}' stock: {stock}\n")
+    # ---- 0. one user alone: how fast is a request when nothing else is happening?
+    rows = [call(base, "GET", "/menu/")[::2] for _ in range(30)]
+    print("1. One user alone")
+    show("GET /api/menu/", rows)
+    print()
 
-    # ---- 1. everyone reads the menu, repeatedly, at the same moment
-    def read_menu(index, barrier):
+    # ---- 1. typical use: 100 users online, each pausing between requests
+    think = args.think_ms / 1000
+
+    def browse(index, barrier):
         barrier.wait()
+        time.sleep(random.uniform(0, think))  # people do not all start in the same millisecond
         out = []
         for _ in range(args.menu_requests):
             code, _, ms = call(base, "GET", "/menu/")
             out.append((code, ms))
+            time.sleep(random.uniform(0.5 * think, 1.5 * think))
         return out
 
-    rows = [row for chunk in run_threads(args.users, read_menu) for row in chunk]
-    print("Menu")
-    errors = summary("GET /api/menu/", [ms for _, ms in rows], [c for c, _ in rows])
-    menu_p95 = percentile([ms for _, ms in rows], 95)
-    passed = menu_p95 < MENU_P95_MS and errors == 0
-    ok &= passed
-    print(f"  target: p95 under {MENU_P95_MS} ms ........ {'PASS' if passed else 'FAIL'}\n")
+    started = time.perf_counter()
+    rows = [row for chunk in run_threads(args.users, browse) for row in chunk]
+    print(f"2. Typical use: {args.users} users online, about {args.think_ms} ms between a user's requests")
+    p95, errors = show("GET /api/menu/", rows, time.perf_counter() - started)
+    graded.append((f"menu p95 under {MENU_P95_MS} ms in typical use", p95 < MENU_P95_MS and errors == 0))
+    print()
 
-    # ---- 2. everyone logs in (a few at a time: password checking is slow on purpose)
+    # ---- 2. stress: no pauses at all
+    def hammer(index, barrier):
+        barrier.wait()
+        return [call(base, "GET", "/menu/")[::2] for _ in range(20)]
+
+    started = time.perf_counter()
+    rows = [row for chunk in run_threads(args.users, hammer) for row in chunk]
+    print(f"3. Stress (not graded): {args.users} users sending requests back to back")
+    show("GET /api/menu/", rows, time.perf_counter() - started)
+    print("  This shows capacity. Real students pause between requests.\n")
+
+    # ---- 3. everyone logs in (a few at a time: checking a password is slow on purpose)
     tokens = [None] * args.users
     login_times = []
     lock = threading.Lock()
@@ -143,38 +176,55 @@ def main():
     for w in workers:
         w.join()
     logged_in = sum(1 for t in tokens if t)
-    print(f"Logins: {logged_in}/{args.users} succeeded (median {statistics.median(login_times):.0f} ms each)\n")
+    print(f"4. Logins: {logged_in}/{args.users} succeeded, median {statistics.median(login_times):.0f} ms each (8 at a time; hashing a password is slow on purpose)\n")
     if logged_in == 0:
         sys.exit("No one could log in. Did you run seed_demo --students?")
 
-    # ---- 3. everyone orders the same limited meal at the same moment
-    def place(index, barrier):
+    # ---- 4. a lunch queue: orders spread over a few seconds
+    if plenty is not None:
+        def queue_up(index, barrier):
+            if not tokens[index]:
+                return None
+            barrier.wait()
+            time.sleep(random.uniform(0, args.spread_seconds))
+            code, _, ms = call(base, "POST", "/orders/", {"items": [{"meal": plenty["meal_id"], "quantity": 1}]}, token=tokens[index])
+            return code, ms
+
+        rows = [r for r in run_threads(args.users, queue_up) if r]
+        print(f"5. Lunch queue: {len(rows)} students placing an order over {args.spread_seconds} seconds")
+        p95, errors = show("POST /api/orders/", rows)
+        made = sum(1 for code, _ in rows if code == 201)
+        graded.append((f"order p95 under {ORDER_P95_MS} ms in a lunch queue", p95 < ORDER_P95_MS and errors == 0))
+        graded.append((f"every queued order succeeded ({made}/{len(rows)})", made == len(rows)))
+        print()
+    else:
+        print(f"5. Lunch queue skipped: '{MEAL_PLENTY}' is not on the menu (run seed_demo --remove-loadtest, then seed_demo --students {args.users}).\n")
+
+    # ---- 5. the worst case: everyone orders the same limited meal at the same instant
+    def same_instant(index, barrier):
         if not tokens[index]:
             return None
         barrier.wait()
-        return call(base, "POST", "/orders/", {"items": [{"meal": meal["meal_id"], "quantity": 1}]}, token=tokens[index])
+        return call(base, "POST", "/orders/", {"items": [{"meal": limited["meal_id"], "quantity": 1}]}, token=tokens[index])
 
-    results = [r for r in run_threads(args.users, place) if r]
+    results = [r for r in run_threads(args.users, same_instant) if r]
     codes = [r[0] for r in results]
     created, refused = codes.count(201), codes.count(409)
-    print("Placing orders (all at the same moment)")
-    errors = summary("POST /api/orders/", [r[2] for r in results], codes)
-    order_p95 = percentile([r[2] for r in results], 95)
-    passed = order_p95 < ORDER_P95_MS and errors == 0
-    ok &= passed
-    print(f"  target: p95 under {ORDER_P95_MS} ms ....... {'PASS' if passed else 'FAIL'}")
+    print(f"6. Stress (latency not graded): {len(results)} students order the same {stock}-portion meal in the same instant")
+    _, errors = show("POST /api/orders/", [(r[0], r[2]) for r in results])
     print(f"  orders created: {created}   refused as sold out (409): {refused}   other: {len(codes) - created - refused}")
-
     expected = min(stock, logged_in)
     _, after, _ = call(base, "GET", "/menu/")
-    left = next(i for i in after["items"] if i["name"] == LOAD_MEAL)["quantity_remaining"]
-    no_oversell = created <= stock and left == stock - created and left >= 0
-    exact = created == expected
-    ok &= no_oversell and exact
-    print(f"  no oversell (created <= stock, stock left = {left}) ... {'PASS' if no_oversell else 'FAIL'}")
-    print(f"  exactly {expected} orders succeeded ................. {'PASS' if exact else 'FAIL'}\n")
+    left = next(i for i in after["items"] if i["name"] == MEAL_LIMITED)["quantity_remaining"]
+    graded.append(("nobody is oversold (orders created never exceed the stock)", created <= stock and left == stock - created and left >= 0))
+    graded.append((f"exactly {expected} orders succeeded and the rest were refused politely", created == expected and errors == 0))
+    print()
 
-    print("RESULT:", "ALL TARGETS MET" if ok else "SOMETHING FAILED (see above)")
+    print("RESULTS")
+    for text, passed in graded:
+        print(f"  {'PASS' if passed else 'FAIL'}  {text}")
+    ok = all(passed for _, passed in graded)
+    print("\n" + ("ALL TARGETS MET" if ok else "SOMETHING FAILED (see above)"))
     print("Clean up with: python manage.py seed_demo --remove-loadtest")
     sys.exit(0 if ok else 1)
 

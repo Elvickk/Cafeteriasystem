@@ -26,7 +26,8 @@ User = get_user_model()
 
 DEMO_PASSWORD = "Demo-pass-12345"
 LOADTEST_DOMAIN = "@loadtest.local"
-LOADTEST_MEAL = "Load test meal"
+LOADTEST_MEAL = "Load test meal"  # limited stock: for the "everyone orders at the same instant" test
+LOADTEST_MEAL_B = "Load test meal B"  # plenty of stock: for the "orders spread over a lunch queue" test
 
 DEMO_ACCOUNTS = [
     ("student@demo.test", Role.STUDENT, "Demo", "Student", "254712000001"),
@@ -95,8 +96,10 @@ class Command(BaseCommand):
         stock = max(1, count // 2)  # fewer portions than students: the test proves nobody is oversold
         meal = Meal.objects.create(name=LOADTEST_MEAL, description="Only for load testing", price=Decimal("50"))
         MealAvailability.objects.create(meal=meal, date=timezone.localdate(), daily_quantity=stock)
+        meal_b = Meal.objects.create(name=LOADTEST_MEAL_B, description="Only for load testing", price=Decimal("50"))
+        MealAvailability.objects.create(meal=meal_b, date=timezone.localdate(), daily_quantity=count)
         self.stdout.write(self.style.SUCCESS(f"{count} load-test students ready (load1{LOADTEST_DOMAIN} ... load{count}{LOADTEST_DOMAIN})."))
-        self.stdout.write(f"  '{LOADTEST_MEAL}': {stock} portions today. Password: {DEMO_PASSWORD}")
+        self.stdout.write(f"  '{LOADTEST_MEAL}': {stock} portions today; '{LOADTEST_MEAL_B}': {count}. Password: {DEMO_PASSWORD}")
 
     def remove_loadtest(self, quiet=False):
         users = User.objects.filter(email__endswith=LOADTEST_DOMAIN)
@@ -115,7 +118,7 @@ class Command(BaseCommand):
             removed_users = users.count()
             users.delete()
             try:
-                Meal.objects.filter(name=LOADTEST_MEAL).delete()
+                Meal.objects.filter(name__in=[LOADTEST_MEAL, LOADTEST_MEAL_B]).delete()
             except ProtectedError:
                 self.stdout.write("  The load-test meal is used by other orders, so it was kept.")
         if not quiet:

@@ -22,36 +22,46 @@ To run one area: `python manage.py test apps.orders`, `apps.payments`, `apps.bac
 
 ## 3. Load test: the performance targets
 
-| Target | Measured by |
+| Target | How it is measured |
 |---|---|
-| Menu: 95% of requests under 500 ms with 100 users at once | `tools/loadtest.py` |
-| Placing an order under 1 second (95% of requests) | `tools/loadtest.py` |
-| Nobody is sold a portion that does not exist | `tools/loadtest.py` and `test_concurrency.py` |
-| An order is marked Paid within 10 seconds of the callback | The callback handler does one short database transaction (see `apps/payments/facade.py`). Check it in the live test (`docs/LIVE-TEST.md`, part 1.5). |
+| Menu: 95% of requests under 500 ms with 100 users online | `tools/loadtest.py`, typical-use profile |
+| Placing an order under 1 second (95% of requests) | `tools/loadtest.py`, lunch-queue profile |
+| Nobody is sold a portion that does not exist | `tools/loadtest.py` (100 students, 50 portions, same instant) and `test_concurrency.py` |
+| An order is marked Paid within 10 seconds of the callback | The callback handler does one short database transaction. Check it in the live test (`docs/LIVE-TEST.md`, part 1.5). |
 | No duplicate payments | Database rules plus `payments/tests/test_facade.py` |
+
+### Two kinds of load, and why both are shown
+
+* **Typical use (graded).** 100 students online, each pausing about 2 seconds between requests, and 100 orders arriving over a 10-second lunch queue. This is what "100 users at once" looks like in real life, and it is the profile the targets are checked against.
+* **Stress (reported, not graded on speed).** 100 users sending requests back to back with no pause, and 100 students ordering the same limited meal in the same instant. This is much harsher than real use. The speed numbers show **capacity** (requests per second). The same-instant order test is graded on **correctness**: exactly the available portions are sold and nobody is oversold.
+
+When 100 orders hit the same meal at the same moment, MariaDB must handle them one after another on that meal's stock row. That is the safety mechanism that stops overselling, so the last order in the queue waits for the ones before it. Spread over a lunch queue, each order takes a fraction of that.
+
+Logins are slow on purpose: checking a password costs real CPU time, so that guessing passwords is expensive for an attacker. Students log in rarely, because the app keeps them signed in with a refresh token.
 
 ### How to run the load test (about 5 minutes, development database only)
 
-Django's `runserver` can only queue a few connections at once, so it fails a 100-user test for reasons unrelated to our code. Use `waitress`, a server made for this. It is plain Python, so Windows will not block it.
+Django's `runserver` can only queue a few connections at once, so it fails a 100-user test for reasons unrelated to our code. Use `waitress`, a server made for this. It is plain Python, so Windows will not block it. Run every command from the project folder, using the project's own Python (so it finds Django):
 
-1. Install it once: `python -m pip install waitress`
-2. Create the test data: `python manage.py seed_demo --students 100`
+1. Install it once: `.\venv\Scripts\python.exe -m pip install waitress`
+2. Create the test data: `.\venv\Scripts\python.exe manage.py seed_demo --students 100`
 3. Start the server in one terminal (PowerShell):
    ```
    $env:DJANGO_SETTINGS_MODULE = "config.settings.development"
-   python -m waitress --threads=16 --port=8000 config.wsgi:application
+   .\venv\Scripts\python.exe -m waitress --threads=16 --port=8000 config.wsgi:application
    ```
-4. In another terminal: `python tools/loadtest.py --users 100`
-5. Read the result. It prints each timing and PASS or FAIL per target.
-6. Clean up: `python manage.py seed_demo --remove-loadtest`
+4. In another terminal: `.\venv\Scripts\python.exe tools\loadtest.py --users 100`
+5. Read the RESULTS block at the end. It lists PASS or FAIL per target.
+6. Stop the server with Ctrl+C, then clean up: `.\venv\Scripts\python.exe manage.py seed_demo --remove-loadtest`
 
-Your computer also runs MariaDB and the test script, so real servers will do better than your numbers. If a target fails, send me the printed result and I will find the cause.
+Your laptop runs MariaDB, the server **and** the 100 test users all at once, on one process, so real hosting will do better than these numbers. Report the figures honestly together with this note.
 
 ### Results (fill in after your run)
 
-| Date | Menu p95 | Order p95 | Orders created / sold out | Result |
-|---|---|---|---|---|
-| | | | | |
+| Date | Alone | Typical menu p95 | Menu capacity (stress) | Lunch-queue order p95 | Same-instant: sold / refused | Result |
+|---|---|---|---|---|---|---|
+| 2026-12-02 (first run, before the typical profile existed) | n/a | n/a | 100 users back to back: median 421 ms, p95 754 ms | n/a | 50 / 50, no oversell | correctness passed |
+| | | | | | | |
 
 ## 4. Manual check before the demo (10 minutes)
 

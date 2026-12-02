@@ -1,0 +1,14 @@
+[Unit]
+Description=Cancel unpaid orders that waited too long
+After=network.target mariadb.service
+
+[Service]
+User=cafeteria
+WorkingDirectory=/srv/cafeteria
+EnvironmentFile=/srv/cafeteria/.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.production
+ExecStart=/srv/cafeteria/venv/bin/python manage.py expire_orders --loop 60
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

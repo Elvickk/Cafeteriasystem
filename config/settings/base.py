@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.menu",
     "apps.orders",
     "apps.payments",
+    "apps.backoffice",
     "apps.cafeteria",
 ]
 

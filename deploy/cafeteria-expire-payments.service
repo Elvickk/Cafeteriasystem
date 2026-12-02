@@ -1,0 +1,14 @@
+[Unit]
+Description=Give up on payments that never got an answer
+After=network.target mariadb.service
+
+[Service]
+User=cafeteria
+WorkingDirectory=/srv/cafeteria
+EnvironmentFile=/srv/cafeteria/.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.production
+ExecStart=/srv/cafeteria/venv/bin/python manage.py expire_payments --loop 30
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Placed
+    Placed --> Paid: payment confirmed
+    Placed --> Cancelled: student cancels / unpaid too long
+    Paid --> Preparing: staff starts cooking
+    Paid --> Cancelled: staff cancels (refund by hand)
+    Preparing --> Ready: staff marks ready
+    Ready --> Collected: pickup code checked
+    Collected --> [*]
+    Cancelled --> [*]
