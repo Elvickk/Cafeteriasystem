@@ -1,4 +1,4 @@
-# Campus Cafeteria Pre-order and Mobile Payment System (CCS 3201)
+# Campus Cafeteria Pre-order and Mobile Payment System
 
 The backend (API) for a campus cafeteria where students browse the menu, pre-order a meal, pay with
 M-Pesa or a card, and collect it when it is ready. Staff see the kitchen queue; the manager handles
@@ -57,4 +57,3 @@ All secrets come from `.env`. It is never committed.
 * `docs/SECURITY.md`: protections and known limits
 * `docs/TESTING.md`: test plan and measured results
 * `docs/DEPLOYMENT.md`: putting it on a server
-* `docs/PRESENTATION.md`: how each graded part of the assignment maps to this project
