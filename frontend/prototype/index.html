@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14532d">
+  <title>MUST Cafeteria — Pre-order &amp; Pay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314532d'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%F0%9F%8D%B2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M7 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M17 7c0-1.5 1-2 1-3"/></symbol>
+    <symbol id="i-cookie" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9 4 4 0 0 0 5 5 4 4 0 0 0 4 4Z"/><circle cx="9" cy="10" r="1"/><circle cx="14" cy="14" r="1"/><circle cx="9.5" cy="15.5" r="1"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 8h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M16 9h2a3 3 0 0 1 0 6h-2M7 3v2M11 3v2"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2A2 2 0 0 0 9.2 16h8.4a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3v18l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5V3l-2 1.5L13 3l-2 1.5L9 3 7 4.5Z"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 17l5-5-5-5M15 12H4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M6 15h4"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.9 6.6 19.8l1-6.1L3.2 9.4l6.1-.9Z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-2 7-2 7h16s-2 0-2-7M10 20h4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.01"/></symbol>
+  </svg>
+
+  <div id="bootScreen" class="boot-screen">
+    <div class="boot-logo">🍲</div>
+    <p>Setting the table…</p>
+  </div>
+
+  <!-- ============================ AUTH ============================ -->
+  <section id="authView" class="auth-shell is-hidden">
+    <aside class="auth-brand">
+      <a class="brand brand-light" href="#/login" aria-label="MUST Cafeteria home">
+        <span class="brand-mark">🍲</span>
+        <span class="brand-text"><strong>MUST Cafeteria</strong><small>Pre-order &amp; Pay</small></span>
+      </a>
+      <div class="auth-copy">
+        <span class="eyebrow">Campus Cafeteria · Group 3</span>
+        <h1>Skip the queue.<br>Enjoy your lunch.</h1>
+        <p>Pre-order from the campus cafeteria, pay with M-Pesa or card, and collect when your meal is ready.</p>
+        <ul class="auth-points">
+          <li><span class="point-icon">⏱</span><div><strong>Ready when you are</strong><small>Choose a pickup slot that fits your timetable.</small></div></li>
+          <li><span class="point-icon">📱</span><div><strong>Pay your way</strong><small>M-Pesa, card or cash at the counter.</small></div></li>
+          <li><span class="point-icon">🔔</span><div><strong>Track every order</strong><small>Follow your meal from placed to collected.</small></div></li>
+        </ul>
+      </div>
+      <div class="auth-foot">
+        <span>Meru University of Science and Technology</span>
+        <span>CCS 3201 · Software Engineering</span>
+      </div>
+    </aside>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-card-head">
+          <span class="eyebrow">Student access</span>
+          <h2 id="authTitle">Welcome back</h2>
+          <p id="authSubtitle">Sign in to order from today’s menu.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Account access">
+          <button class="auth-tab is-active" id="tabLogin" role="tab" aria-selected="true" aria-controls="loginForm" data-auth-tab="login">Sign in</button>
+          <button class="auth-tab" id="tabRegister" role="tab" aria-selected="false" aria-controls="registerForm" data-auth-tab="register">Create account</button>
+        </div>
+
+        <form id="loginForm" class="auth-form" role="tabpanel" aria-labelledby="tabLogin" tabindex="0" novalidate>
+          <label class="field">
+            <span>Registration number or email</span>
+            <input type="text" name="identifier" id="loginIdentifier" placeholder="Enter your email or registration number" autocomplete="username" required>
+            <em class="field-error" data-error-for="identifier"></em>
+          </label>
+          <label class="field">
+            <span>Password <a href="#" class="link-muted" id="forgotLink">Forgot?</a></span>
+            <span class="password-wrap">
+              <input type="password" name="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+              <button type="button" class="reveal-btn" data-reveal="loginPassword" aria-label="Show password">Show</button>
+            </span>
+            <em class="field-error" data-error-for="password"></em>
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">Sign in <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          <button class="btn btn-ghost btn-block" type="button" id="demoLogin">Use demo student account</button>
+          <p class="form-note">Demo login: <strong>CT202/128904/25</strong> · password <strong>demo1234</strong></p>
+        </form>
+
+        <form id="registerForm" class="auth-form is-hidden" role="tabpanel" aria-labelledby="tabRegister" tabindex="0" novalidate>
+          <div class="form-grid">
+            <label class="field field-wide">
+              <span>Full name</span>
+              <input type="text" name="name" id="regName" placeholder="e.g. Amina Jelimo Kipchoge" autocomplete="name" required>
+              <em class="field-error" data-error-for="name"></em>
+            </label>
+            <label class="field">
+              <span>Registration number</span>
+              <input type="text" name="regNo" id="regNo" placeholder="CT202/128904/25" autocomplete="off" required>
+              <em class="field-error" data-error-for="regNo"></em>
+            </label>
+            <label class="field">
+              <span>Phone number</span>
+              <input type="tel" name="phone" id="regPhone" placeholder="0712 345 678" autocomplete="tel" required>
+              <em class="field-error" data-error-for="phone"></em>
+            </label>
+            <label class="field field-wide">
+              <span>Email address</span>
+              <input type="email" name="email" id="regEmail" placeholder="you@student.must.ac.ke" autocomplete="email" required>
+              <em class="field-error" data-error-for="email"></em>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <span class="password-wrap">
+                <input type="password" name="password" id="regPassword" placeholder="At least 8 characters" autocomplete="new-password" required>
+                <button type="button" class="reveal-btn" data-reveal="regPassword" aria-label="Show password">Show</button>
+              </span>
+              <em class="field-error" data-error-for="password"></em>
+            </label>
+            <label class="field">
+              <span>Confirm password</span>
+              <input type="password" name="confirmPassword" id="regConfirm" placeholder="Repeat password" autocomplete="new-password" required>
+              <em class="field-error" data-error-for="confirmPassword"></em>
+            </label>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Create account <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          <p class="form-note">By creating an account you agree to the university’s acceptable-use policy and the Kenya Data Protection Act, 2019.</p>
+        </form>
+      </div>
+      <p class="auth-legal">Prototype for CCS 3201 · Group 3 · Member 1 — Ordering &amp; User Management</p>
+    </div>
+  </section>
+
+  <!-- ============================ APP ============================ -->
+  <div id="appView" class="app-shell is-hidden">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#/dashboard">
+        <span class="brand-mark">🍲</span>
+        <span class="brand-text"><strong>MUST Cafeteria</strong><small>Pre-order &amp; Pay</small></span>
+      </a>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link" href="#/dashboard" data-nav="dashboard"><svg class="icon"><use href="#i-home"></use></svg><span>Dashboard</span></a>
+        <a class="nav-link" href="#/menu" data-nav="menu"><svg class="icon"><use href="#i-bowl"></use></svg><span>Menu</span></a>
+        <a class="nav-link" href="#/orders" data-nav="orders"><svg class="icon"><use href="#i-receipt"></use></svg><span>My orders</span><b class="nav-badge is-hidden" id="activeOrderBadge">1</b></a>
+        <a class="nav-link" href="#/profile" data-nav="profile"><svg class="icon"><use href="#i-user"></use></svg><span>Profile</span></a>
+      </nav>
+      <div class="side-card">
+        <span class="side-card-icon">🕐</span>
+        <strong>Lunch rush?</strong>
+        <p>Order before 12:30 and collect without the queue.</p>
+        <a href="#/menu" class="btn btn-sm btn-white">Order now</a>
+      </div>
+      <div class="side-user">
+        <span class="avatar" id="sideAvatar">RC</span>
+        <div class="side-user-text"><strong id="sideName">Student</strong><small id="sideReg">—</small></div>
+        <button class="icon-btn" id="logoutSide" title="Sign out" aria-label="Sign out"><svg class="icon"><use href="#i-logout"></use></svg></button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <a class="brand brand-mobile" href="#/dashboard"><span class="brand-mark">🍲</span><span class="brand-text"><strong>MUST Cafeteria</strong><small>Pre-order &amp; Pay</small></span></a>
+        <div class="topbar-search">
+          <svg class="icon"><use href="#i-search"></use></svg>
+          <input type="search" id="globalSearch" placeholder="Search meals, drinks, snacks…" aria-label="Search the menu">
+        </div>
+        <div class="topbar-actions">
+          <span class="pickup-pill"><span class="dot"></span><span id="pickupStatus">Cafeteria open</span></span>
+          <button class="cart-btn" id="openCartBtn" aria-label="Open cart">
+            <svg class="icon"><use href="#i-cart"></use></svg>
+            <span class="cart-label">Cart</span>
+            <b class="cart-count is-hidden" id="cartCount">0</b>
+          </button>
+          <button class="btn btn-sm btn-soft is-hidden" id="backToAdmin" type="button" aria-label="Back to admin">Back to admin</button>
+          <button class="avatar avatar-btn" id="userMenuBtn" aria-label="Open profile">RC</button>
+        </div>
+      </header>
+
+      <main class="page" id="pageContent" tabindex="-1"></main>
+    </div>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a class="mobile-link" href="#/dashboard" data-nav="dashboard"><svg class="icon"><use href="#i-home"></use></svg><span>Home</span></a>
+      <a class="mobile-link" href="#/menu" data-nav="menu"><svg class="icon"><use href="#i-bowl"></use></svg><span>Menu</span></a>
+      <button class="mobile-link mobile-cart" id="mobileCartBtn"><svg class="icon"><use href="#i-cart"></use></svg><span>Cart</span><b class="cart-count is-hidden" id="mobileCartCount">0</b></button>
+      <a class="mobile-link" href="#/orders" data-nav="orders"><svg class="icon"><use href="#i-receipt"></use></svg><span>Orders</span></a>
+      <a class="mobile-link" href="#/profile" data-nav="profile"><svg class="icon"><use href="#i-user"></use></svg><span>Profile</span></a>
+    </nav>
+  </div>
+
+  <!-- ============================ CART DRAWER ============================ -->
+  <div class="overlay" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-hidden="true" aria-label="Shopping cart" inert>
+    <header class="drawer-head">
+      <div><span class="eyebrow">Your tray</span><h2>Shopping cart <span id="drawerCount" class="muted-count">0 items</span></h2></div>
+      <button class="icon-btn" id="closeCartBtn" aria-label="Close cart"><svg class="icon"><use href="#i-close"></use></svg></button>
+    </header>
+    <div class="drawer-body" id="cartBody"></div>
+    <footer class="drawer-foot" id="cartFoot"></footer>
+  </aside>
+
+  <!-- ========================== ADMIN CONSOLE ========================== -->
+  <div id="adminView" class="app-shell is-hidden">
+    <aside class="sidebar">
+      <a class="brand" href="#/admin/overview">
+        <span class="brand-mark">🍲</span>
+        <span class="brand-text"><strong>MUST Cafeteria</strong><small>Catering manager console</small></span>
+      </a>
+      <nav class="side-nav" aria-label="Admin navigation">
+        <span class="nav-label">Database</span>
+        <a class="nav-link" href="#/admin/overview" data-admin-nav="overview"><svg class="icon"><use href="#i-grid"></use></svg><span>Overview</span></a>
+        <a class="nav-link" href="#/admin/users" data-admin-nav="users"><svg class="icon"><use href="#i-user"></use></svg><span>Registered users</span></a>
+        <a class="nav-link" href="#/admin/menu" data-admin-nav="menu"><svg class="icon"><use href="#i-bowl"></use></svg><span>Menu catalogue</span></a>
+        <a class="nav-link" href="#/admin/orders" data-admin-nav="orders"><svg class="icon"><use href="#i-receipt"></use></svg><span>All orders</span></a>
+      </nav>
+      <div class="side-card side-card-admin">
+        <span class="side-card-icon">🔐</span>
+        <strong>Administrator access</strong>
+        <p>Role-based console. Student accounts cannot reach this area.</p>
+        <button class="btn btn-sm btn-white" type="button" id="adminBackToSite">Open student demo</button>
+      </div>
+      <div class="side-user">
+        <span class="avatar" id="adminAvatar">CM</span>
+        <div class="side-user-text"><strong id="adminName">Catering Manager</strong><small id="adminRole">Administrator</small></div>
+        <button class="icon-btn" id="adminLogout" title="Sign out" aria-label="Sign out"><svg class="icon"><use href="#i-logout"></use></svg></button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <a class="brand brand-mobile" href="#/admin/overview"><span class="brand-mark">🍲</span><span class="brand-text"><strong>MUST Cafeteria</strong><small>Admin console</small></span></a>
+        <div class="topbar-search">
+          <svg class="icon"><use href="#i-search"></use></svg>
+          <input type="search" id="adminSearch" placeholder="Search users, meals, orders…" aria-label="Search database records">
+        </div>
+        <div class="topbar-actions">
+          <span class="pickup-pill pickup-pill-admin"><span class="dot"></span><span>Catering manager</span></span>
+        </div>
+      </header>
+
+      <main class="page" id="adminContent" tabindex="-1"></main>
+    </div>
+
+    <nav class="mobile-nav admin-mobile-nav" aria-label="Admin mobile navigation">
+      <a class="mobile-link" href="#/admin/overview" data-admin-nav="overview"><svg class="icon"><use href="#i-grid"></use></svg><span>Overview</span></a>
+      <a class="mobile-link" href="#/admin/users" data-admin-nav="users"><svg class="icon"><use href="#i-user"></use></svg><span>Users</span></a>
+      <a class="mobile-link" href="#/admin/menu" data-admin-nav="menu"><svg class="icon"><use href="#i-bowl"></use></svg><span>Menu</span></a>
+      <a class="mobile-link" href="#/admin/orders" data-admin-nav="orders"><svg class="icon"><use href="#i-receipt"></use></svg><span>Orders</span></a>
+      <button class="mobile-link" id="adminLogoutMobile" type="button" aria-label="Sign out"><svg class="icon"><use href="#i-logout"></use></svg><span>Sign out</span></button>
+    </nav>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-stack" aria-live="polite"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

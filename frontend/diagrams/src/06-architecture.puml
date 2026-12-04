@@ -1,0 +1,69 @@
+@startuml
+' Layered architecture for Member 1's ordering module
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam packageBorderColor #D8D3C6
+skinparam packageBackgroundColor #FDFCF8
+skinparam componentBorderColor #14532D
+skinparam componentBackgroundColor #F7FBF8
+skinparam componentFontSize 12
+skinparam arrowColor #14532D
+skinparam nodesep 22
+skinparam ranksep 34
+
+title Layered architecture — student ordering module
+
+package "Presentation layer" {
+  [Student ordering SPA\nHTML · CSS · JavaScript] as SPA
+  [Admin Console\nusers · menu · orders] as AdminUI
+}
+
+package "Application layer" {
+  [Role checks\nrequireAdmin() · role = admin] as Guard
+  [Application services\nAuth · Menu · Cart · Order] as App
+  [PaymentFacade] as Facade
+}
+
+package "Domain layer" {
+  [Domain model\nStudent · MenuItem · Cart · Order · OrderStatus] as Domain
+}
+
+package "Infrastructure layer" {
+  [OrderRepository\nlocalStorage adapter] as Repo
+  [M-Pesa adapter] as Mpesa
+  [Card adapter] as Card
+  [Notification adapter] as Notify
+}
+
+package "External services" {
+  [M-Pesa Daraja API] as Daraja
+  [Card processor] as Processor
+  [SMS gateway] as Sms
+}
+
+SPA --> App
+SPA --> Facade
+AdminUI --> Guard : role check
+AdminUI --> App : admin CRUD
+Guard --> App : authorised requests
+App --> Domain
+App --> Repo
+App --> Facade
+App --> Notify
+Facade --> Mpesa
+Facade --> Card
+Mpesa --> Daraja
+Card --> Processor
+Notify --> Sms
+
+note right of Facade
+  The Facade is the only application
+  component that knows gateway APIs.
+  Member 2 can replace the mock adapters
+  with real Daraja calls without changing
+  the ordering interface.
+end note
+@enduml

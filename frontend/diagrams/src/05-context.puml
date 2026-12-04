@@ -1,0 +1,50 @@
+@startuml
+' System context model — Campus Cafeteria Pre-order and Mobile Payment System
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam componentBorderColor #14532D
+skinparam componentBackgroundColor #F7FBF8
+skinparam actorBorderColor #14532D
+skinparam actorBackgroundColor #F0FDF4
+skinparam databaseBorderColor #14532D
+skinparam databaseBackgroundColor #F7FBF8
+skinparam arrowColor #14532D
+skinparam noteBackgroundColor #FEF3C7
+skinparam noteBorderColor #D97706
+
+title System context — Campus Cafeteria Pre-order and Mobile Payment System
+
+actor "Student" as Student
+actor "Cafeteria Cashier" as Cashier
+actor "Kitchen Staff" as Kitchen
+actor "Catering Manager" as Manager
+
+rectangle "Campus Cafeteria\nPre-order and Mobile Payment System" as Cafeteria {
+  component "Student ordering\ninterface (Member 1)" as UI
+  component "Cashier / kitchen\nconsole (Member 2–3)" as Staff
+  component "Menu and order\nmanagement (Member 3)" as Admin
+}
+
+component "M-Pesa Daraja API" as Mpesa <<external>>
+component "Card payment\nnetwork" as Card <<external>>
+component "SMS / notification\nprovider" as SMS <<external>>
+
+Student --> Cafeteria : browse menu, order,\npay, track status
+Cashier --> Cafeteria : confirm cash,\nhand over orders
+Kitchen --> Cafeteria : update preparation\nstatus
+Manager --> Admin : manage catalogue,\nmonitor and update orders\nvia the admin console
+
+Cafeteria --> Mpesa : STK push, payment callback
+Cafeteria --> Card : authorise card payment
+Cafeteria --> SMS : send order updates\nand receipts
+
+note bottom of Cafeteria
+  Scope of the group system. Four external actors
+  interact with it: student, cashier, kitchen staff
+  and the catering manager (via the admin console).
+  Payment and SMS providers are external services.
+end note
+@enduml

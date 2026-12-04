@@ -1,0 +1,53 @@
+@startuml
+' Sequence diagram for UC-04 Place order (Member 1)
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam sequenceArrowColor #14532D
+skinparam sequenceLifeLineBorderColor #A7B7AD
+skinparam sequenceLifeLineBackgroundColor #F7FBF8
+skinparam sequenceParticipantBorderColor #14532D
+skinparam sequenceParticipantBackgroundColor #F0FDF4
+skinparam sequenceGroupBorderColor #D97706
+skinparam sequenceGroupBackgroundColor #FFFBEB
+skinparam noteBackgroundColor #FEF3C7
+skinparam noteBorderColor #D97706
+
+actor "Student" as S
+participant "Student UI\n(browser)" as UI
+participant "AuthService" as Auth
+participant "OrderService" as Orders
+participant "PaymentFacade" as Facade
+participant "M-Pesa Gateway" as Mpesa
+database "OrderRepository\n(localStorage / DB)" as Repo
+participant "Kitchen display" as Kitchen
+
+S -> UI : Open checkout
+UI -> Auth : getSession()
+Auth --> UI : studentId, profile
+UI -> UI : validate cart, pickup slot,\npayment method
+alt invalid input
+  UI --> S : show field errors, keep cart
+else valid
+  UI -> Facade : pay("mpesa", amount, phone)
+  Facade -> Mpesa : charge(amount, phone)
+  Mpesa --> S : STK push prompt
+  S -> Mpesa : enter PIN / authorise
+  Mpesa --> Facade : callback(reference, success)
+  alt payment confirmed
+    Facade --> UI : PaymentResult(paid, reference)
+    UI -> Orders : createOrder(cart, slot, reference)
+    Orders -> Orders : generate code\nCAF-YYMMDD-NNN
+    Orders -> Repo : save(order)
+    Repo --> Orders : stored
+    Orders --> UI : order confirmation
+    UI --> S : success screen + order code
+    Orders -> Kitchen : publish new order
+  else payment failed / cancelled
+    Facade --> UI : PaymentResult(failed, reason)
+    UI --> S : retry payment, cart preserved
+  end
+end
+@enduml

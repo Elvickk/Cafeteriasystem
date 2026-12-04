@@ -1,0 +1,41 @@
+@startuml
+' Food order life-cycle required by the Group 3 brief
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam stateBorderColor #14532D
+skinparam stateBackgroundColor #F0FDF4
+skinparam stateFontStyle bold
+skinparam arrowColor #14532D
+skinparam noteBackgroundColor #FEF3C7
+skinparam noteBorderColor #D97706
+
+title Food order life cycle — Group 3
+
+[*] --> Placed : student confirms order\n(order code generated)
+Placed --> Paid : payment confirmed\n(M-Pesa, card, or cashier)
+Placed --> Cancelled : student cancels\nbefore payment
+Paid --> Preparing : kitchen accepts order
+Paid --> Cancelled : student cancels\n(refund issued)
+Preparing --> Ready : meal prepared\nand packed
+Ready --> Collected : student presents\norder code at counter
+Collected --> [*] : order archived
+Cancelled --> [*] : cancellation finalised
+
+note right of Placed
+  Entry action: validate cart,
+  pickup slot and payment method.
+end note
+
+note right of Paid
+  Payment reference is stored
+  against the order for audit.
+end note
+
+note right of Ready
+  Notification sent to the
+  student (in-app / SMS).
+end note
+@enduml

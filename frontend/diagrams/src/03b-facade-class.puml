@@ -1,0 +1,74 @@
+@startuml
+' Facade pattern class diagram required by the Group 3 brief
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam classBorderColor #14532D
+skinparam classBackgroundColor #F7FBF8
+skinparam classHeaderBackgroundColor #DCFCE7
+skinparam classFontSize 12
+skinparam arrowColor #14532D
+skinparam nodesep 30
+skinparam ranksep 40
+
+hide circle
+hide empty members
+
+title Facade pattern — one payment interface hiding three gateways
+
+class Order {
+  - code : String
+  - total : Money
+  - status : OrderStatus
+  + markPaid(reference) : void
+}
+
+class PaymentFacade {
+  - gateways : Map<String, PaymentGateway>
+  - active : PaymentGateway
+  + pay(method, amount, phone) : PaymentResult
+}
+
+interface PaymentGateway {
+  + charge(amount, phone) : PaymentResult
+}
+
+class MpesaGateway {
+  + charge(amount, phone) : PaymentResult
+}
+
+class CardGateway {
+  + charge(amount, phone) : PaymentResult
+}
+
+class CashGateway {
+  + charge(amount, phone) : PaymentResult
+}
+
+class PaymentResult {
+  + ok : boolean
+  + pending : boolean
+  + reference : String
+  + message : String
+}
+
+Order --> PaymentFacade : uses
+PaymentFacade o--> "1..*" PaymentGateway
+PaymentGateway <|.. MpesaGateway
+PaymentGateway <|.. CardGateway
+PaymentGateway <|.. CashGateway
+PaymentFacade ..> PaymentResult : creates
+PaymentResult ..> Order : confirms
+
+note bottom of PaymentFacade
+  The ordering UI calls only
+  pay(method, amount, phone).
+  Adding a new gateway requires a
+  new adapter, not a UI change.
+  Refunds are administrative and are
+  not exposed as a gateway call in
+  this prototype.
+end note
+@enduml

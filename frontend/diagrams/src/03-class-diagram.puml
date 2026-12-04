@@ -1,0 +1,124 @@
+@startuml
+' Domain model for Member 1's ordering module
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam classBorderColor #14532D
+skinparam classBackgroundColor #F7FBF8
+skinparam classHeaderBackgroundColor #DCFCE7
+skinparam classFontStyle bold
+skinparam classAttributeFontStyle normal
+skinparam classFontSize 12
+skinparam arrowColor #14532D
+skinparam nodesep 35
+skinparam ranksep 45
+
+hide circle
+hide empty members
+
+title Domain class model — student ordering module
+
+class Student <<User>> {
+  - id : String
+  - name : String
+  - regNo : String
+  - email : String
+  - phone : String
+  - passwordHash : String
+  - role : String
+  + register() : void
+  + signIn(password) : boolean
+  + updateProfile() : void
+}
+
+class Cart {
+  - items : CartItem[*]
+  + addItem(item, qty) : void
+  + updateQty(itemId, qty) : void
+  + removeItem(itemId) : void
+  + subtotal() : Money
+  + count() : int
+}
+
+class CartItem {
+  - qty : int
+  + lineTotal() : Money
+}
+
+class MenuItem {
+  - id : String
+  - name : String
+  - price : Money
+  - available : boolean
+  - prepMins : int
+  + isAvailable() : boolean
+}
+
+class Category <<enumeration>> {
+  BREAKFAST
+  LUNCH
+  SNACKS
+  DRINKS
+}
+
+class Order {
+  - code : String
+  - pickupSlot : String
+  - total : Money
+  - status : OrderStatus
+  - createdAt : DateTime
+  + addTimeline(status) : void
+  + cancel() : void
+  + nextStatus() : OrderStatus
+}
+
+class OrderItem {
+  - name : String
+  - unitPrice : Money
+  - qty : int
+  + lineTotal() : Money
+}
+
+class OrderStatus <<enumeration>> {
+  PLACED
+  PAID
+  PREPARING
+  READY
+  COLLECTED
+  CANCELLED
+}
+
+class OrderRepository {
+  + save(order) : void
+  + findByStudent(studentId) : Order[*]
+  + findByCode(code) : Order
+}
+
+class NotificationService {
+  + orderUpdate(order, status) : void
+}
+
+Student "1" --> "1" Cart : owns
+Student "1" --> "0..*" Order : places
+Cart "1" *-- "0..*" CartItem
+CartItem "*" --> "1" MenuItem
+MenuItem "*" --> "1" Category
+Order "1" *-- "1..*" OrderItem
+OrderItem "*" --> "1" MenuItem : snapshots
+Order "1" --> "1" OrderStatus
+OrderRepository "1" o-- "0..*" Order : stores
+Order ..> NotificationService : status change
+
+note right of Student
+  User accounts carry role = student or admin;
+  the catering manager is an admin user.
+end note
+
+note right of Order
+  Order items copy the name and
+  price at checkout so later menu
+  changes cannot alter a receipt.
+end note
+@enduml
